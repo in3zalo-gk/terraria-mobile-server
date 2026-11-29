@@ -29,7 +29,7 @@ class WorldStorage(
     private val worldsRoot = File(privateRoot, "data").canonicalFile
 
     init {
-        ensureDirectory(privateRoot, File(context.applicationContext.filesDir).canonicalFile)
+        ensureDirectory(privateRoot, context.applicationContext.filesDir.canonicalFile)
         ensureDirectory(worldsRoot, privateRoot)
         ensureDirectory(backupRoot, privateRoot)
     }
@@ -42,7 +42,7 @@ class WorldStorage(
             .filter { it.name.endsWith(WORLD_SUFFIX) && it.isFile && isDirectChild(it, worldsRoot) }
             .mapNotNull { file ->
                 val id = file.name.removeSuffix(WORLD_SUFFIX)
-                if (!isValidId(id)) return@mapNotNull null
+                try { WorldFileRules.requireWorldId(id) } catch (_: IllegalArgumentException) { return@mapNotNull null }
                 try {
                     WorldInfo(id, WorldFileRules.validateWorldFile(file), file.lastModified())
                 } catch (_: IOException) {

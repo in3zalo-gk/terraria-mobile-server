@@ -280,8 +280,8 @@ class ProcessServerEngine(
             }
             sawInput = true
             val character = value.toChar()
-            if (character == '\\n') break
-            if (character == '\\r') continue
+            if (character == '\n') break
+            if (character == '\r') continue
             if (captured.length < maxOutputLineChars) captured.append(character) else truncated = true
         }
         if (truncated) captured.append("…[truncado]")

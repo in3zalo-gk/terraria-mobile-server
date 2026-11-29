@@ -1,5 +1,6 @@
 package com.say.terrariamobileserver.service
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,10 +8,12 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import com.say.terrariamobileserver.runtime.EngineLifecycleEvent
 import com.say.terrariamobileserver.runtime.EngineLifecycleStatus
 import com.say.terrariamobileserver.runtime.ObservableServerEngine
@@ -91,6 +94,12 @@ class HostingService : Service() {
 
     private fun startHost(intent: Intent, startId: Int) {
         if (HostingStateStore.current().isActive) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            HostingStateStore.update(HostingUiState(HostingStatus.BLOCKED, "Permita notificações para iniciar o servidor."))
+            stopSelfResult(startId)
+            return
+        }
         ensureNotificationChannel()
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(NOTIFICATION_ID, notification("Verificando runtime…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -259,6 +268,8 @@ class HostingService : Service() {
     }
 
     private fun updateNotification(text: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(text))
     }
 

@@ -354,7 +354,7 @@ private fun SettingsPage(
     Spacer(Modifier.height(4.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Button(onClick = onImport, enabled = worldId.matches(Regex("[A-Za-z0-9_-]{1,64}")), modifier = Modifier.weight(1f)) { Icon(Icons.Default.FileOpen, null); Spacer(Modifier.width(6.dp)); Text("Importar .wld") }
-        OutlinedButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, null, contentDescription = "Atualizar lista") }
+        OutlinedButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "Atualizar lista") }
     }
     Spacer(Modifier.height(8.dp))
     Text(if (worlds.isEmpty()) "Nenhum mundo importado." else "MUNDOS PRIVADOS", fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, color = Muted)

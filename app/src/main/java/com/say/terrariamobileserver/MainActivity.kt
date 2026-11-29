@@ -1,6 +1,9 @@
 package com.say.terrariamobileserver
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,11 +24,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.say.terrariamobileserver.service.HostingService
 import com.say.terrariamobileserver.service.HostingStateStore
 import com.say.terrariamobileserver.service.HostingStatus
@@ -95,6 +100,18 @@ private fun TerrariaApp(
     val serviceState by HostingStateStore.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var pendingStart by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val request = pendingStart
+        pendingStart = null
+        if (!granted) {
+            message = "Permita notificações para iniciar o servidor."
+        } else if (request != null) {
+            runCatching { onStart(request.first, request.second, request.third) }
+                .onFailure { message = "Não foi possível iniciar o serviço: ${it.message}" }
+        }
+    }
 
     fun refreshWorlds() {
         scope.launch {
@@ -174,7 +191,12 @@ private fun TerrariaApp(
                             val parsedPlayers = players.toIntOrNull()
                             if (worlds.none { it.id == worldId }) message = "Importe ou selecione um mundo .wld válido antes de iniciar."
                             else if (parsedPort == null || parsedPlayers == null) message = "Revise porta e limite de jogadores nas configurações."
-                            else runCatching { onStart(worldId, parsedPort, parsedPlayers) }.onFailure { message = "Não foi possível iniciar o serviço: ${it.message}" }
+                            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                pendingStart = Triple(worldId, parsedPort, parsedPlayers)
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else runCatching { onStart(worldId, parsedPort, parsedPlayers) }
+                                .onFailure { message = "Não foi possível iniciar o serviço: ${it.message}" }
                         },
                         onStop = onStop,
                         goSettings = { page = Page.SETTINGS }
@@ -254,7 +276,7 @@ private fun HomePage(
                 HostingStatus.BLOCKED -> "Runtime não disponível"
             }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
-            Text(if (state.status == HostingStatus.BLOCKED) "Nenhum motor Terraria Android/ARM64 validado está integrado. Não é executado nenhum processo fictício." else state.reason, color = Color(0xFFD1E0D8), fontSize = 14.sp, lineHeight = 20.sp)
+            Text(state.reason, color = Color(0xFFD1E0D8), fontSize = 14.sp, lineHeight = 20.sp)
             Spacer(Modifier.height(18.dp))
             if (state.isActive) {
                 OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().height(50.dp)) {

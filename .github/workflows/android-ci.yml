@@ -5,6 +5,7 @@ on:
     branches: [main, desenvolvimento-ci]
     paths:
       - 'app/**'
+      - 'engine-android/**'
       - 'gradle/**'
       - 'gradlew'
       - 'gradle.properties'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'engine-android/**'
       - 'gradle/**'
       - 'gradlew'
       - 'gradle.properties'
